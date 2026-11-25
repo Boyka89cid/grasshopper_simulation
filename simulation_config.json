@@ -1,0 +1,17 @@
+{
+  "simulation_name": "Single Grasshopper - Vicsek Model",
+  "random_seed": 42,
+  "field_width": 30.0,
+  "field_height": 20.0,
+  "crop_rows": 8,
+  "crop_columns": 12,
+  "initial_x": 15.0,
+  "initial_y": 10.0,
+  "initial_speed": 1.5,
+  "initial_direction_degrees": 35.0,
+  "time_step": 0.1,
+  "number_of_steps": 400,
+  "noise_amplitude_degrees": 30.0,
+  "milliseconds_per_frame": 40,
+  "steps_per_frame": 1
+}
