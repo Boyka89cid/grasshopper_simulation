@@ -235,8 +235,25 @@ function handleEnvelope(env) {
 
   // Frame message: grasshopper positions + crop counts
   if (Array.isArray(payload.grasshoppers)) {
-    frame.grasshoppers = payload.grasshoppers;
+    // Perform updates in three stages (set existing, then create, then destroy)
+    let upi = Math.min(payload.grasshoppers.length, frame.grasshoppers.length);
+    for (let i=0; i<upi; i++){
+      // Updates
+      frame.grasshoppers[i].position[0] = payload.grasshoppers[i].position[0];
+      frame.grasshoppers[i].position[1] = payload.grasshoppers[i].position[1];
+      frame.grasshoppers[i].orientation = payload.grasshoppers[i].orientation;
+      frame.grasshoppers[i].state = payload.grasshoppers[i].state;
+    }
+    for (let i=upi; i<payload.grasshoppers.length; i++){
+      // Create new grasshoppers
+      frame.grasshoppers.push(payload.grasshoppers[i]);
+    }
+    if (frame.grasshoppers.length > payload.grasshoppers.length){
+      // Destroy grasshoppers
+      frame.grasshoppers.splice(upi - frame.grasshoppers.length);
+    }
 
+    // Update crops if included in update
     if (Array.isArray(payload.crops)) {
       crops = crops.map((crop, i) => ({
         ...crop,
