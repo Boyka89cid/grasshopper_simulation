@@ -1,0 +1,32 @@
+{
+    "name": "grasshoppersim",
+    "version": "0.0.1",
+    "description": "A simulation of locust swarming",
+    "keywords": [
+        "simulation"
+    ],
+    "license": "MIT",
+    "files": [
+        "build/"
+    ],
+    "main": "build/",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/Boyka89cid/grasshopper_simulation.git"
+    },
+    "type": "module",
+    "scripts": {
+        "start": "node src/server.js",
+        "test": "",
+        "prebuild": ""
+    },
+    "dependencies": {
+        "d3": "^7.9.2",
+        "express": "^5.3.0",
+        "ws": "^8.23.1",
+        "zeromq": "^6.8.0"
+    },
+    "devDependencies": {
+        "open": "^11.0.4"
+    }
+}

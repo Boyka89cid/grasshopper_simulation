@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__
+build
+dist
+node_modules
+output
+*.log
+npm-debug.log*
+*.local
+.vscode/*
