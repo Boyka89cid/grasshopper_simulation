@@ -1,6 +1,10 @@
 /*
- * Renderer process
- *
+ * Backend for webpage serving and
+ * message passing using ZeroMQ and websockets.
+ * 
+ * (NOTE: In a future iteration, it might be useful
+ * to consider using direct websockets,
+ * however I'm unsure how performant it is.)
  */
 
 // Imports
@@ -34,6 +38,7 @@ app.get("/", (_req, res) => {
   res.sendFile(path.join(uiDir, "index.html"));
 });
 
+// Set up http and ws servers
 const httpServer = http.createServer(app);
 const wss = new WebSocketServer({ server: httpServer });
 
@@ -43,15 +48,18 @@ let lastFrame = null;
 
 function broadcast(text) {
   for (const client of wss.clients) {
+    // Only if the client is ready, send the message
     if (client.readyState === 1) client.send(text);
   }
 }
 
+// Handle websocket connections
 wss.on("connection", (ws) => {
   if (lastDomain) ws.send(lastDomain);
   if (lastFrame) ws.send(lastFrame);
 });
 
+// Handle ZeroMQ setup
 async function pumpZmq() {
   // Set up a new ZeroMQ subscriber and connect to it
   const sub = new zmq.Subscriber();
@@ -83,15 +91,18 @@ async function pumpZmq() {
     }
     broadcast(envelope);
   }
-  console.log("AEEEE");
 }
 
+// Listen on the http port to serve the webpage
 httpServer.listen(HTTP_PORT, () => {
   // Open the webpage in the default browser
   open(`http://localhost:${HTTP_PORT}`);
   console.log(`Open http://localhost:${HTTP_PORT}`);
+
+  // TODO: Launch the simulation process
 });
 
+// Start the ZeroMQ handler
 pumpZmq().catch((err) => {
   console.error("ZMQ error:", err);
   process.exit(1);
