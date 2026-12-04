@@ -8,7 +8,7 @@
 // Constants
 const STATE_COLORS = {
   solo: "#2e7d32",
-  // Add other states here, e.g. group: "#ef6c00"
+  aggressive: "#ef6c00"
 };
 const FALLBACK_COLOR = "#546e7a";
 const MARGIN = 40;
