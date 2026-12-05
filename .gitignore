@@ -19,3 +19,6 @@ venv/
 
 # ---------- macOS files ----------
 .DS_Store
+ 
+# Output directories
+output/
