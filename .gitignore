@@ -8,3 +8,14 @@ output
 npm-debug.log*
 *.local
 .vscode/*
+# ---------- Python cache files ----------
+__pycache__/
+*.pyc
+*.pyo
+
+# ---------- Virtual environments ----------
+.venv/
+venv/
+
+# ---------- macOS files ----------
+.DS_Store
