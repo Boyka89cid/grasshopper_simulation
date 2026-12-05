@@ -9,6 +9,10 @@
 
     "crop_rows": 8,
     "crop_columns": 12,
+    "crop_width": 0.5,
+    "crop_height": 0.5,
+    "initial_crop_biomass": 1.0,
+    "consumption_rate": 0.1,
 
     "initial_x": 15.0,
     "initial_y": 10.0,

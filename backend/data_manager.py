@@ -1,10 +1,52 @@
-import json, csv, math
+import json, csv, math, time, zmq
 from backend.config import CONFIG, PROJECT_FOLDER
+from backend.environment import initialize_crops
 
-def record_grasshopper_state(env, grasshoppers, movement_history):
+def initialize_publisher():
+    # ---------- Initialize ZeroMQ publisher ----------
+    context = zmq.Context()
+    publisher = context.socket(zmq.PUB)
+    publisher.bind("tcp://127.0.0.1:5555")
+
+    # Allow the Node.js subscriber to establish its connection.
+    time.sleep(1)
+    print("ZeroMQ publisher initialized on port 5555")
+    return context, publisher
+
+def publish_domain(publisher, crops):
+    # ---------- Send initial field configuration ----------
+    message = {
+        "domain": [CONFIG["field_width"], CONFIG["field_height"]],
+        "crops": crops
+    }
+
+    publisher.send_json(message)
+
+def publish_grasshopper_state(publisher, frame, crops):
+    # ---------- Convert simulation frame to renderer format ----------
+    agents = []
+    for agent in frame["agents"]:
+        agents.append({
+            "position": [agent["x"], agent["y"]],
+            "orientation": agent["direction"] % 360,
+            "state": "solo"
+        })
+    # ---------- Send current agent and crop states ----------
+    publisher.send_json({
+        "grasshoppers": agents,
+        "crops": [crop["N"] for crop in frame["crops"]],
+        })
+
+
+def close_publisher(context, publisher):
+    # ---------- Release ZeroMQ resources ----------
+    publisher.close(linger=1000)
+    context.term()
+
+
+def record_grasshopper_state(env, grasshoppers, movement_history, crops):
     # ---------- Record all agent states ----------
     agents = []
-
     for agent_id in range(CONFIG["number_of_agents"]):
         agents.append({
             "id": agent_id,
@@ -12,9 +54,17 @@ def record_grasshopper_state(env, grasshoppers, movement_history):
             "y": round(float(grasshoppers["y"][agent_id]), 4),
             "direction": round(math.degrees(grasshoppers["direction"][agent_id]) % 360, 4)
         })
+     # ---------- Record all crop states ----------
+    crop_states = []
+    for crop_id, crop in enumerate(crops):
+        crop_states.append({
+            "id": crop_id,
+            "biomass": round(crop["biomass"], 8),
+            "N": crop["N"]
+        })
 
     # All agents share the same simulation timestamp.
-    movement_history.append({"time": round(float(env.now), 6), "agents": agents})
+    movement_history.append({"time": round(float(env.now), 6), "agents": agents, "crops": crop_states})
 
 
 def save_simulation_data(movement_history):
@@ -22,8 +72,7 @@ def save_simulation_data(movement_history):
     output_folder = PROJECT_FOLDER / "output"
     output_folder.mkdir(exist_ok=True)
 
-    # ---------- Prepare visualization data for Three.js ----------
-    # Python (x, y) maps to Three.js (x, 0, y).
+    # ---------- Prepare simulation output ----------
     data = {
         "simulation_name": CONFIG["simulation_name"],
         "model": "multi_agent_vicsek",
@@ -32,6 +81,9 @@ def save_simulation_data(movement_history):
         "field_height": CONFIG["field_height"],
         "time_step": CONFIG["time_step"],
         "direction_unit": "degrees",
+        "initial_crop_biomass": CONFIG["initial_crop_biomass"],
+        "consumption_rate": CONFIG["consumption_rate"],
+        "crops": initialize_crops(),
         "frames": movement_history
     }
 

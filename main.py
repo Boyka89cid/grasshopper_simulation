@@ -7,10 +7,11 @@ def main():
     # ---------- Command-line arguments ----------
     parser = argparse.ArgumentParser()
     parser.add_argument("--visualize", action="store_true", help="Visualize all grasshopper agents")
+    parser.add_argument("--web", action="store_true", help="Stream agents to the web renderer")
     args = parser.parse_args()
 
     # ---------- Run and export simulation ----------
-    movement_history = run_simulation()
+    movement_history = run_simulation(web=args.web)
     save_simulation_data(movement_history)
 
     # ---------- Optional visualization ----------

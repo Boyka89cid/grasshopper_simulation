@@ -11,7 +11,7 @@ const STATE_COLORS = {
   aggressive: "#ef6c00"
 };
 const FALLBACK_COLOR = "#546e7a";
-const MARGIN = 40;
+const MARGIN = 30;
 
 // ---------- State ----------
 
@@ -146,13 +146,13 @@ function drawGrasshoppers() {
     .join((enter) => {
       const g = enter.append("g").attr("class", "arrow");
       g.append("line")
-        .attr("x1", -9)
-        .attr("x2", 4)
+        .attr("x1", -4)
+        .attr("x2", 2)
         .attr("y1", 0)
         .attr("y2", 0)
-        .attr("stroke-width", 2.5)
+        .attr("stroke-width", 1.2)
         .attr("stroke-linecap", "round");
-      g.append("polygon").attr("points", "9,0 4,4.5 4,-4.5");
+      g.append("polygon").attr("points", "4,0 2,2 2,-2");
       return g;
     })
     .attr(
@@ -229,6 +229,7 @@ function handleEnvelope(env) {
       N : crop.N ?? 0
     }));
     frame.grasshoppers = [];
+    updateScales(); // Recalculate scales for the new domain.
     scheduleRender();
     return;
   }
