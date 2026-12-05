@@ -42,7 +42,7 @@ The average direction of neighboring agents is calculated using the circular mea
 
 $$
 \bar{\theta}_i(t) =
-\operatorname{atan2}
+\mathrm{atan2}
 \left(
 \sum_{j \in \mathcal{N}_i(t)} \sin\theta_j(t),
 \sum_{j \in \mathcal{N}_i(t)} \cos\theta_j(t)
