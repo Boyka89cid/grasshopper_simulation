@@ -10,29 +10,39 @@ const STATE_COLORS = {
   solo: "#2e7d32",
   aggressive: "#ef6c00"
 };
+const CROP_LINE_COLOR = "#1565c0";
 const FALLBACK_COLOR = "#546e7a";
-const MARGIN = 30;
+const MARGIN = 2;
+const SIM_PADDING = 0;
+const MAX_HISTORY = 500;
+const PLOT_GAP = 20;
+const PLOT_MARGIN = { top: 12, right: 18, bottom: 20, left: 42 };
 
 // ---------- State ----------
 
+const stateHistory = [];  // History of grasshopper/crop counts with states
 let domain = [50, 50];
 let crops = [];
 let frame = { crops: [], grasshoppers: [] };
 
 // ---------- SVG layers (drawn bottom to top) ----------
 
-const svg = d3.select("#view");
+// Selected elements
+const view = d3.select("#view");
+const plotg = d3.select("#plot-grasshoppers");
+const plotc = d3.select("#plot-crops");
+const simPanel = document.getElementById("simulation-panel");
 
-const domainRect = svg
+const domainRect = view
   .append("rect")
   .attr("fill", "none")
   .attr("stroke", "#90a4ae")
   .attr("stroke-width", 1);
 
-const cropLayer = svg.append("g").attr("class", "crops");
-const grasshopperLayer = svg.append("g").attr("class", "grasshoppers");
+const cropLayer = view.append("g").attr("class", "crops");
+const grasshopperLayer = view.append("g").attr("class", "grasshoppers");
 
-const hud = svg
+const hud = view
   .append("text")
   .attr("x", 10)
   .attr("y", 20)
@@ -51,16 +61,17 @@ let unit = 1; // screen pixels per domain unit
  * Call on resize and when the domain changes.
  */
 function updateScales() {
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  const rect = simPanel.getBoundingClientRect();
+  const W = Math.max(rect.width - 2 * SIM_PADDING, 1);
+  const H = Math.max(rect.height - 2 * SIM_PADDING, 1);
   const [dw, dh] = domain;
 
-  // Keep the domain's aspect ratio and centre it on screen.
+  // Keep the domain's aspect ratio and centre it in the padded area.
   unit = Math.min((W - 2 * MARGIN) / dw, (H - 2 * MARGIN) / dh);
   const ox = (W - dw * unit) / 2;
   const oy = (H - dh * unit) / 2;
 
-  svg.attr("width", W).attr("height", H).attr("viewBox", `0 0 ${W} ${H}`);
+  view.attr("width", W).attr("height", H).attr("viewBox", `0 0 ${W} ${H}`);
 
   // Y is flipped so that the origin sits at the bottom-left.
   xScale = d3.scaleLinear().domain([0, dw]).range([ox, ox + dw * unit]);
@@ -169,6 +180,196 @@ function drawGrasshoppers() {
 }
 
 /*
+ * Draw all plots
+ */
+function drawPlots() {
+  const keys = ["solo", "aggressive"]; // first = bottom layer, last = top layer
+
+  // Helper for getting an svg node
+  const toSvgNode = sel => sel.node().tagName.toLowerCase() === "svg"
+    ? sel.node()
+    : sel.node().ownerSVGElement;
+
+  // Attaches a ResizeObserver to an SVG that calls render(svg, width, height)
+  // whenever the SVG's rendered size changes.
+  const attachObserver = (svgNode, render) => {
+    if (svgNode.__chartObserver){
+      svgNode.__chartObserver.disconnect();
+    }
+
+    // Attach a new ResizeObserver
+    svgNode.__chartObserver = new ResizeObserver(() => {
+      if (!stateHistory || stateHistory.length === 0) return;
+
+      // Compute the bounding rectangle
+      const rect = svgNode.getBoundingClientRect();
+      const width = Math.max(rect.width, 200);
+      const height = Math.max(rect.height, 150);
+
+      // Remove and re-render elements
+      const svg = d3.select(svgNode);
+      svg.attr("viewBox", `0 0 ${width} ${height}`)
+         .attr("preserveAspectRatio", "xMidYMid meet");
+      svg.selectAll("*").remove();
+      render(svg, width, height);
+    });
+
+    // Observe on this node
+    svgNode.__chartObserver.observe(svgNode);
+  };
+
+  // Stacked area chart (Grasshopper plot)
+  attachObserver(toSvgNode(plotg), (svg, width, height) => {
+    const margin = { top: 60, right: 30, bottom: 40, left: 50 };
+    const g = svg.append("g");
+
+    // Create title text
+    g.append("text")
+      .attr("class", "chart-title")
+      .attr("x", width / 2)
+      .attr("y", 30)
+      .attr("text-anchor", "middle")
+      .attr("font-family", "sans-serif")
+      .attr("font-size", 18)
+      .attr("font-weight", "bold")
+      .text("Grasshopper States Over Time");
+
+    const innerW = width - margin.left - margin.right;
+    const innerH = height - margin.top - margin.bottom;
+
+    const data = stateHistory.map((d, i) => ({ index: i, solo: d.solo, aggressive: d.aggressive }));
+    const stacked = d3.stack().keys(keys).offset(d3.stackOffsetNone)(data);
+
+    // Rescale
+    const x = d3.scaleLinear()
+      .domain([0, Math.max(data.length - 1, 1)])
+      .range([0, innerW]);
+
+    const yMax = d3.max(stacked, layer => d3.max(layer, d => d[1]));
+    const y = d3.scaleLinear()
+      .domain([0, yMax])
+      .nice()
+      .range([innerH, 0]);
+
+    // Create an area
+    const area = d3.area()
+      .x(d => x(d.data.index))
+      .y0(d => y(d[0]))
+      .y1(d => y(d[1]))
+      .curve(d3.curveMonotoneX);
+
+    const chart = g.append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    chart.append("g")
+      .attr("class", "x-axis")
+      .attr("transform", `translate(0,${innerH})`)
+      .call(d3.axisBottom(x)
+        .ticks(Math.min(data.length - 1, Math.max(2, Math.floor(innerW / 80))))
+        .tickFormat(d3.format("d")));
+
+    chart.append("g")
+      .attr("class", "y-axis")
+      .call(d3.axisLeft(y));
+
+    chart.selectAll("path.layer")
+      .data(stacked, d => d.key)
+      .join("path")
+      .attr("class", "layer")
+      .attr("fill", d => STATE_COLORS[d.key])
+      .attr("opacity", 0.9)
+      .attr("d", area);
+
+    // Legend, aggressive listed first to match the visual stack order
+    const legend = g.append("g")
+      .attr("class", "legend");
+
+    const item = legend.selectAll("g.legend-item")
+      .data(keys.slice().reverse())
+      .join("g")
+      .attr("class", "legend-item")
+      .attr("transform", (d, i) => `translate(${i * 110},0)`);
+
+    item.append("rect")
+      .attr("width", 14)
+      .attr("height", 14)
+      .attr("rx", 3)
+      .attr("fill", d => STATE_COLORS[d]);
+
+    item.append("text")
+      .attr("x", 20)
+      .attr("y", 11)
+      .attr("font-size", 13)
+      .attr("font-family", "sans-serif")
+      .text(d => d.charAt(0).toUpperCase() + d.slice(1));
+    
+    const bbox = legend.node().getBBox();
+    legend.attr("transform", `translate(${width / 2 - bbox.width / 2 - bbox.x},44)`);
+  });
+
+  // Line chart (Crop plot)
+  attachObserver(toSvgNode(plotc), (svg, width, height) => {
+    const margin = { top: 60, right: 30, bottom: 40, left: 50 };
+    const g = svg.append("g");
+
+    g.append("text")
+      .attr("class", "chart-title")
+      .attr("x", width / 2)
+      .attr("y", 30)
+      .attr("text-anchor", "middle")
+      .attr("font-family", "sans-serif")
+      .attr("font-size", 18)
+      .attr("font-weight", "bold")
+      .text("Total Crops");
+
+    const innerW = width - margin.left - margin.right;
+    const innerH = height - margin.top - margin.bottom;
+
+    // Extract data from the state history
+    const data = stateHistory.map((d, i) => ({ index: i, value: d.cropTotal }));
+
+    // Set the x scale
+    const x = d3.scaleLinear()
+      .domain([0, Math.max(data.length - 1, 1)])
+      .range([0, innerW]);
+
+    // Set the y scale
+    const y = d3.scaleLinear()
+      .domain([0, d3.max(data, d => d.value) || 1])
+      .nice()
+      .range([innerH, 0]);
+
+    // Plot the line plot
+    const line = d3.line()
+      .x(d => x(d.index))
+      .y(d => y(d.value))
+      .curve(d3.curveMonotoneX);
+
+    const chart = g.append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    chart.append("g")
+      .attr("class", "x-axis")
+      .attr("transform", `translate(0,${innerH})`)
+      .call(d3.axisBottom(x)
+        .ticks(Math.min(data.length - 1, Math.max(2, Math.floor(innerW / 80))))
+        .tickFormat(d3.format("d")));
+
+    chart.append("g")
+      .attr("class", "y-axis")
+      .call(d3.axisLeft(y));
+
+    chart.append("path")
+      .attr("class", "crop-line")
+      .datum(data)
+      .attr("fill", "none")
+      .attr("stroke", CROP_LINE_COLOR)
+      .attr("stroke-width", 2.5)
+      .attr("d", line);
+  });
+}
+
+/*
  * Draw the status display.
  */
 function drawHud() {
@@ -193,7 +394,8 @@ function scheduleRender() {
     drawDomain();
     drawCrops(); // crops first, so they sit beneath the grasshoppers
     drawGrasshoppers();
-    drawHud();
+    //drawHud();
+    drawPlots();
   });
 }
 
@@ -202,6 +404,32 @@ function scheduleRender() {
 // Check if there are some rectangles renderered
 function hasRectangles(list) {
   return list.some((c) => c.position && c.size);
+}
+
+/*
+ * Record a new history entry with the current
+ * simulation state for graphing purposes.
+ */
+function recordHistory() {
+  const counts = { solo: 0, aggressive: 0 };
+
+  // Get the number of solo vs aggressive grasshoppers
+  for (const g of frame.grasshoppers) {
+    if (g.state === "solo") counts.solo++;
+    else if (g.state === "aggressive") counts.aggressive++;
+  }
+
+  // Count the total crops
+  const cropTotal = crops.reduce((sum, crop) => {
+    const n = Number(crop.N);
+    return sum + (Number.isFinite(n) ? n : 0);
+  }, 0);
+
+  // Only keep MAX_HISTORY number of items
+  stateHistory.push({ ...counts, cropTotal });
+  if (stateHistory.length > MAX_HISTORY){
+    stateHistory.shift();
+  }
 }
 
 /*
@@ -262,6 +490,10 @@ function handleEnvelope(env) {
       }));
     }
 
+    // Record current state to history buffer
+    recordHistory();
+
+    // Update renderer
     scheduleRender();
   }
 }
@@ -291,6 +523,12 @@ window.addEventListener("resize", () => {
   updateScales();
   scheduleRender();
 });
+
+// Potentially better: (TODO: Test)
+/*new ResizeObserver(() => {
+  updateScales();
+  scheduleRender();
+}).observe(simPanel);*/
 
 // Update all scales and start rendering
 updateScales();

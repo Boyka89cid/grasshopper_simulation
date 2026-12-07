@@ -277,12 +277,6 @@ The browser visualization is available at:
 
 http://localhost:3000
 
-In a second terminal, run:
-
-```bash
-python main.py --web
-```
-
 The Python simulation publishes grasshopper and crop states through ZeroMQ on port 5555. The Node.js server receives these messages and forwards them to the browser through WebSockets.
 
 ### Matplotlib Visualization

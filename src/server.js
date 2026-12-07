@@ -12,6 +12,7 @@ import path from 'node:path';
 import express from 'express';
 import http from "node:http";
 import open from "open";
+import { spawn } from 'node:child_process';
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -99,7 +100,17 @@ httpServer.listen(HTTP_PORT, () => {
   open(`http://localhost:${HTTP_PORT}`);
   console.log(`Open http://localhost:${HTTP_PORT}`);
 
-  // TODO: Launch the simulation process
+  // Launch the simulation process
+  const sim = spawn("python", ["main.py", "--web"], {
+    env: process.env,
+    //stdio: "inherit"
+  });
+  sim.stdout.on("data", (data) => {
+    console.log(data.toString());
+  });
+  sim.stderr.on("data", (data) => {
+    console.log("ERROR: ", data.toString());
+  });
 });
 
 // Start the ZeroMQ handler
