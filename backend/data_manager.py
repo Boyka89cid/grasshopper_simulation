@@ -23,36 +23,39 @@ def publish_domain(publisher, crops):
     publisher.send_json(message)
 
 def publish_grasshopper_state(publisher, frame, crops):
-    # ---------- Convert simulation frame to renderer format ----------
+    # -------- Convert simulation frame to renderer format --------
     agents = []
     for agent in frame["agents"]:
         agents.append({
             "position": [agent["x"], agent["y"]],
             "orientation": agent["direction"] % 360,
-            "state": "solo"
+            "state": agent["state"]
         })
-    # ---------- Send current agent and crop states ----------
+    # ------- Send current agent and crop states --------
+    #print("Crop health:", [crop["health"] for crop in frame["crops"]][:5])
     publisher.send_json({
         "grasshoppers": agents,
         "crops": [crop["N"] for crop in frame["crops"]],
+        "crop_health": [crop["health"] for crop in frame["crops"]]
         })
 
 
 def close_publisher(context, publisher):
-    # ---------- Release ZeroMQ resources ----------
+    # -------- Release ZeroMQ resources --------
     publisher.close(linger=1000)
     context.term()
 
 
 def record_grasshopper_state(env, grasshoppers, movement_history, crops):
-    # ---------- Record all agent states ----------
+    # -------- Record all agent states --------
     agents = []
     for agent_id in range(CONFIG["number_of_agents"]):
         agents.append({
             "id": agent_id,
             "x": round(float(grasshoppers["x"][agent_id]), 4),
             "y": round(float(grasshoppers["y"][agent_id]), 4),
-            "direction": round(math.degrees(grasshoppers["direction"][agent_id]) % 360, 4)
+            "direction": round(math.degrees(grasshoppers["direction"][agent_id]) % 360, 4),
+            "state": str(grasshoppers["state"][agent_id])
         })
      # ---------- Record all crop states ----------
     crop_states = []
@@ -60,6 +63,7 @@ def record_grasshopper_state(env, grasshoppers, movement_history, crops):
         crop_states.append({
             "id": crop_id,
             "biomass": round(crop["biomass"], 8),
+            "health": round(crop["health"], 2),
             "N": crop["N"]
         })
 
@@ -82,7 +86,13 @@ def save_simulation_data(movement_history):
         "time_step": CONFIG["time_step"],
         "direction_unit": "degrees",
         "initial_crop_biomass": CONFIG["initial_crop_biomass"],
-        "consumption_rate": CONFIG["consumption_rate"],
+        "solo_speed": CONFIG["solo_speed"],
+        "aggressive_speed": CONFIG["aggressive_speed"],
+        "solo_consumption_rate": CONFIG["solo_consumption_rate"],
+        "aggressive_consumption_rate": CONFIG["aggressive_consumption_rate"],
+        "solo_noise_amplitude_degrees": CONFIG["solo_noise_amplitude_degrees"],
+        "aggression_neighbor_threshold": CONFIG["aggression_neighbor_threshold"],
+        "aggression_probability": CONFIG["aggression_probability"],
         "crops": initialize_crops(),
         "frames": movement_history
     }
@@ -97,7 +107,7 @@ def save_simulation_data(movement_history):
     csv_path = output_folder / "movement_history.csv"
 
     with open(csv_path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["step", "time", "id", "x", "y", "direction"])
+        writer = csv.DictWriter(f, fieldnames=["step", "time", "id", "x", "y", "direction", "state"])
         writer.writeheader()
 
         for step, frame in enumerate(movement_history):

@@ -7,20 +7,32 @@
     "field_width": 30.0,
     "field_height": 20.0,
 
-    "crop_rows": 8,
-    "crop_columns": 12,
-    "crop_width": 0.5,
-    "crop_height": 0.5,
-    "initial_crop_biomass": 1.0,
+    "crop_rows": 10,
+    "crop_columns": 15,
+    "crop_width": 1.5,
+    "crop_height": 1.5,
+    "initial_crop_biomass": 10.0,
     "consumption_rate": 0.1,
 
     "initial_x": 15.0,
     "initial_y": 10.0,
     "initial_direction_degrees": 35.0,
 
-    "speed": 1.5,
+    "solo_speed": 0.5,
+    "aggressive_speed": 1.5,
+
+    "solo_consumption_rate": 0.02,
+    "aggressive_consumption_rate": 0.1,
+
     "interaction_radius": 1.0,
+    "solo_noise_amplitude_degrees": 60.0,
     "noise_amplitude_degrees": 30.0,
+
+    "aggression_neighbor_threshold": 8,
+    "aggression_probability": 0.015,
+
+    "solo_neighbor_threshold": 1, 
+    "solo_probability": 0.05,
 
     "time_step": 0.1,
     "number_of_steps": 400,

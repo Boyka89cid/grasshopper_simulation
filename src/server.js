@@ -80,6 +80,10 @@ async function pumpZmq() {
 
     // A domain message has a "domain" key. Anything else is treated as a frame.
     const isDomain = "domain" in msg;
+    // ---------- Debug incoming crop health ----------
+    // if (!isDomain) {
+    //   console.log("Received crop health:", msg.crop_health?.slice(0, 5));
+    // }
     const envelope = JSON.stringify({
       type: isDomain ? "domain" : "frame",
       payload: msg,

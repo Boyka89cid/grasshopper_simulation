@@ -23,6 +23,7 @@ def initialize_crops():
             "position": [float(x) - crop_width / 2, float(y) - crop_height / 2],
             "size": [crop_width, crop_height],
             "biomass": CONFIG["initial_crop_biomass"],
+            "health": 100.0,
             "N": 1
         })
 
@@ -30,11 +31,12 @@ def initialize_crops():
 
 def consume_crops(grasshoppers, crops):
     # ---------- Crop consumption parameters ----------
-    consumption_rate = CONFIG["consumption_rate"]
+    solo_rate = CONFIG["solo_consumption_rate"]; aggressive_rate = CONFIG["aggressive_consumption_rate"]
+    initial_biomass = CONFIG["initial_crop_biomass"]
     time_step = CONFIG["time_step"]
 
     x = grasshoppers["x"]; y = grasshoppers["y"]
-
+    states = grasshoppers["state"]
     # ---------- Update remaining crop biomass ----------
     for crop in crops:
 
@@ -51,9 +53,12 @@ def consume_crops(grasshoppers, crops):
             (y >= crop_y) & (y < crop_y + crop_height)
         )
 
-        # Calculate total consumption during the current time step.
-        feeding_agents = np.count_nonzero(inside_crop)
-        consumption = feeding_agents * consumption_rate * time_step
+        # Count feeding agents according to their behavioral states.
+        solo_agents = np.count_nonzero(inside_crop & (states == "solo"))
+        aggressive_agents = np.count_nonzero(inside_crop & (states == "aggressive"))
+
+       # Calculate total consumption during the current time step.
+        consumption = (solo_agents * solo_rate + aggressive_agents * aggressive_rate) * time_step
 
         # Reduce crop biomass without allowing negative values.
         crop["biomass"] = max(0.0, crop["biomass"] - consumption)
@@ -63,6 +68,8 @@ def consume_crops(grasshoppers, crops):
             crop["biomass"] = 0.0
             crop["N"] = 0
 
+        # Calculate remaining crop health as a percentage.
+        crop["health"] = (crop["biomass"] / initial_biomass) * 100
 
 def apply_periodic_boundaries(x, y):
     # ---------- Periodic field boundaries ----------

@@ -65,7 +65,7 @@ def run_simulation(web=False):
     # ---------- Initialize simulation data ----------
     grasshoppers = initialize_grasshoppers()
     crops = initialize_crops()
-    print("Before publishing:", crops[0])
+    #print("Before publishing:", crops[0])
     movement_history = []
     context = None; publisher = None
 
@@ -74,7 +74,7 @@ def run_simulation(web=False):
         if web:
             context, publisher = initialize_publisher()
             publish_domain(publisher, crops)
-            print("After publishing:", crops[0])
+            #print("After publishing:", crops[0])
             env = RealtimeEnvironment(factor=1.0, strict=False)
         else:
             env = simpy.Environment()

@@ -131,9 +131,7 @@ function drawCrops() {
     .attr("width", (d) => d.size[0] * unit)
     .attr("height", (d) => d.size[1] * unit)
     .attr("fill", (d) => {
-      const initial = Number(d.initialN) || 0;
-      const current = Math.max(0, Number(d.N) || 0);
-      const remaining = initial > 0 ? Math.min(current / initial, 1) : 0;
+      const remaining = Math.max(0, Math.min(1, d.health / 100));
       const alpha = 0.45 * remaining;
       return `rgba(141, 110, 60, ${alpha})`;
     });
@@ -141,7 +139,7 @@ function drawCrops() {
   groups.select("text")
     .attr("x", (d) => xScale(d.position[0] + d.size[0] / 2))
     .attr("y", (d) => yScale(d.position[1] + d.size[1] / 2))
-    .text((d) => d.N ?? 0);
+    .text(d => `${Math.round(d.health ?? 100)}%`);
 }
 
 /*
@@ -444,6 +442,7 @@ function handleEnvelope(env) {
 
   // Extract the payload value
   let payload = env.payload
+  
 
   // Setup message: domain + crop definitions
   if (
@@ -454,7 +453,8 @@ function handleEnvelope(env) {
     crops = payload.crops.map((crop) => ({
       ...crop,
       initialN: crop.N ?? 0,
-      N : crop.N ?? 0
+      N : crop.N ?? 0,
+      health: crop.health ?? 100
     }));
     frame.grasshoppers = [];
     updateScales(); // Recalculate scales for the new domain.
@@ -487,6 +487,7 @@ function handleEnvelope(env) {
       crops = crops.map((crop, i) => ({
         ...crop,
         N: payload.crops[i] ?? crop.N,
+        health: payload.crop_health?.[i] ?? crop.health
       }));
     }
 
