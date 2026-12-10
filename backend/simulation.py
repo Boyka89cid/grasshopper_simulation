@@ -55,7 +55,7 @@ def run_simulation(web=False):
     if CONFIG["steps_per_frame"] < 1:
         raise ValueError("Invalid steps per frame")
 
-    if CONFIG["initial_crop_biomass"] <= 0 or CONFIG["consumption_rate"] < 0:
+    if CONFIG["initial_crop_biomass"] <= 0 or CONFIG["solo_consumption_rate"] < 0:
         raise ValueError("Invalid crop biomass or consumption rate")
 
     # ---------- Set random seeds ----------

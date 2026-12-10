@@ -7,7 +7,7 @@
 
 // Constants
 const STATE_COLORS = {
-  solo: "#2e7d32",
+  solo: "#263238",
   aggressive: "#ef6c00"
 };
 const CROP_LINE_COLOR = "#1565c0";
@@ -61,7 +61,7 @@ let unit = 1; // screen pixels per domain unit
  * Call on resize and when the domain changes.
  */
 function updateScales() {
-  const rect = simPanel.getBoundingClientRect();
+  const rect = view.node().getBoundingClientRect();
   const W = Math.max(rect.width - 2 * SIM_PADDING, 1);
   const H = Math.max(rect.height - 2 * SIM_PADDING, 1);
   const [dw, dh] = domain;
@@ -114,13 +114,13 @@ function drawCrops() {
         .attr("stroke", "#5d4037")
         .attr("stroke-width", 1.5);
 
-      g.append("text")
-        .attr("text-anchor", "middle")
-        .attr("dominant-baseline", "central")
-        .attr("font-family", "system-ui, sans-serif")
-        .attr("font-size", 12)
-        .attr("fill", "#3e2723")
-        .attr("pointer-events", "none");
+      // g.append("text")
+      //   .attr("text-anchor", "middle")
+      //   .attr("dominant-baseline", "central")
+      //   .attr("font-family", "system-ui, sans-serif")
+      //   .attr("font-size", 12)
+      //   .attr("fill", "#3e2723")
+      //   .attr("pointer-events", "none");
 
       return g;
     });
@@ -131,15 +131,29 @@ function drawCrops() {
     .attr("width", (d) => d.size[0] * unit)
     .attr("height", (d) => d.size[1] * unit)
     .attr("fill", (d) => {
-      const remaining = Math.max(0, Math.min(1, d.health / 100));
-      const alpha = 0.45 * remaining;
-      return `rgba(141, 110, 60, ${alpha})`;
+      const health = Math.max(0, Math.min(100, d.health));
+
+      const colors = [
+        "#ffffff", // 0%
+        "#fff176", // 1-10%
+        "#e9ed65", // 10-20%
+        "#d3e653", // 20-30%
+        "#b8dc45", // 30-40%
+        "#9acd32", // 40-50%
+        "#7cba2d", // 50-60%
+        "#5da82b", // 60-70%
+        "#40952b", // 70-80%
+        "#27812a", // 80-90%
+        "#146b25"  // 90-100%
+      ];
+      return colors[Math.ceil(health / 10)];
+      // return colors[Math.min(9, Math.floor(health / 10))];
     });
 
-  groups.select("text")
-    .attr("x", (d) => xScale(d.position[0] + d.size[0] / 2))
-    .attr("y", (d) => yScale(d.position[1] + d.size[1] / 2))
-    .text(d => `${Math.round(d.health ?? 100)}%`);
+  // groups.select("text")
+  //   .attr("x", (d) => xScale(d.position[0] + d.size[0] / 2))
+  //   .attr("y", (d) => yScale(d.position[1] + d.size[1] / 2))
+  //   .text(d => `${Math.round(d.health ?? 100)}%`);
 }
 
 /*
@@ -175,6 +189,27 @@ function drawGrasshoppers() {
       g.select("line").attr("stroke", color);
       g.select("polygon").attr("fill", color);
     });
+}
+
+function addAxisLabels(chart, innerW, innerH, xLabel, yLabel) {
+  // ---------- X-axis label ----------
+  chart.append("text")
+    .attr("x", innerW / 2)
+    .attr("y", innerH + 35)
+    .attr("text-anchor", "middle")
+    .attr("font-size", 12)
+    .attr("font-weight", "bold")
+    .text(xLabel);
+
+  // ---------- Y-axis label ----------
+  chart.append("text")
+    .attr("transform", "rotate(-90)")
+    .attr("x", -innerH / 2)
+    .attr("y", -50)
+    .attr("text-anchor", "middle")
+    .attr("font-size", 12)
+    .attr("font-weight", "bold")
+    .text(yLabel);
 }
 
 /*
@@ -218,7 +253,7 @@ function drawPlots() {
 
   // Stacked area chart (Grasshopper plot)
   attachObserver(toSvgNode(plotg), (svg, width, height) => {
-    const margin = { top: 60, right: 30, bottom: 40, left: 50 };
+    const margin = { top: 60, right: 30, bottom: 50, left: 70 };
     const g = svg.append("g");
 
     // Create title text
@@ -269,7 +304,7 @@ function drawPlots() {
     chart.append("g")
       .attr("class", "y-axis")
       .call(d3.axisLeft(y));
-
+    addAxisLabels(chart, innerW, innerH, "Simulation Time Step", "Number of Agents");
     chart.selectAll("path.layer")
       .data(stacked, d => d.key)
       .join("path")
@@ -307,7 +342,7 @@ function drawPlots() {
 
   // Line chart (Crop plot)
   attachObserver(toSvgNode(plotc), (svg, width, height) => {
-    const margin = { top: 60, right: 30, bottom: 40, left: 50 };
+    const margin = { top: 60, right: 30, bottom: 50, left: 70 };
     const g = svg.append("g");
 
     g.append("text")
@@ -318,7 +353,7 @@ function drawPlots() {
       .attr("font-family", "sans-serif")
       .attr("font-size", 18)
       .attr("font-weight", "bold")
-      .text("Total Crops");
+      .text("Surviving Crops Over Time");
 
     const innerW = width - margin.left - margin.right;
     const innerH = height - margin.top - margin.bottom;
@@ -356,6 +391,7 @@ function drawPlots() {
     chart.append("g")
       .attr("class", "y-axis")
       .call(d3.axisLeft(y));
+    addAxisLabels(chart, innerW, innerH, "Simulation Time Step", "Number of Surviving Crops");
 
     chart.append("path")
       .attr("class", "crop-line")
@@ -430,6 +466,23 @@ function recordHistory() {
   }
 }
 
+function updateAgentStatistics() {
+  // ---------- Calculate agent state percentages ----------
+  const totalAgents = frame.grasshoppers.length;
+  const aggressiveCount = frame.grasshoppers.filter(agent => agent.state === "aggressive").length;
+  const soloCount = totalAgents - aggressiveCount;
+
+  const aggressivePercentage = totalAgents > 0 ? aggressiveCount / totalAgents * 100 : 0;
+  const soloPercentage = totalAgents > 0 ? soloCount / totalAgents * 100 : 0;
+
+  // ---------- Update dashboard ----------
+  document.getElementById("aggressive-percentage").textContent = `${aggressivePercentage.toFixed(1)}%`;
+  document.getElementById("solo-percentage").textContent = `${soloPercentage.toFixed(1)}%`;
+
+  document.getElementById("aggressive-count").textContent = `${aggressiveCount} agents`;
+  document.getElementById("solo-count").textContent = `${soloCount} agents`;
+}
+
 /*
  * Handle message processing.  Two types of messages
  * are processed:
@@ -457,6 +510,7 @@ function handleEnvelope(env) {
       health: crop.health ?? 100
     }));
     frame.grasshoppers = [];
+    
     updateScales(); // Recalculate scales for the new domain.
     scheduleRender();
     return;
@@ -491,6 +545,11 @@ function handleEnvelope(env) {
       }));
     }
 
+    const totalHealth = crops.length > 0?
+     crops.reduce((sum, crop) => sum + crop.health, 0) / crops.length : 0;
+    document.getElementById("total-crop-health").textContent = `${totalHealth.toFixed(1)}%`;
+
+    updateAgentStatistics();
     // Record current state to history buffer
     recordHistory();
 

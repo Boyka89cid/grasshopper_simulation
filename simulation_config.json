@@ -2,7 +2,7 @@
     "simulation_name": "Grasshopper - Vicsek Model",
     "random_seed": 42,
 
-    "number_of_agents": 1000,
+    "number_of_agents": 1500,
 
     "field_width": 30.0,
     "field_height": 20.0,
@@ -11,8 +11,7 @@
     "crop_columns": 15,
     "crop_width": 1.5,
     "crop_height": 1.5,
-    "initial_crop_biomass": 10.0,
-    "consumption_rate": 0.1,
+    "initial_crop_biomass": 35.0,
 
     "initial_x": 15.0,
     "initial_y": 10.0,
@@ -22,7 +21,7 @@
     "aggressive_speed": 1.5,
 
     "solo_consumption_rate": 0.02,
-    "aggressive_consumption_rate": 0.1,
+    "aggressive_consumption_rate": 0.35,
 
     "interaction_radius": 1.0,
     "solo_noise_amplitude_degrees": 60.0,
@@ -35,7 +34,7 @@
     "solo_probability": 0.05,
 
     "time_step": 0.1,
-    "number_of_steps": 400,
+    "number_of_steps": 500,
 
     "milliseconds_per_frame": 40,
     "steps_per_frame": 1

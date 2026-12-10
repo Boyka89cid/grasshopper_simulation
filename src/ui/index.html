@@ -11,11 +11,50 @@
     <main id="app">
       <!-- The main simulation view -->
       <section id="simulation-panel">
+
+        <!-- Crop health color legend -->
+        <div class="crop-health-legend">
+          <strong>Crop Health (%)</strong>
+          <div class="health-scale">
+            <div class="health-color-bar"></div>
+            <div class="health-labels">
+              <span>0</span>
+              <span>10</span>
+              <span>20</span>
+              <span>30</span>
+              <span>40</span>
+              <span>50</span>
+              <span>60</span>
+              <span>70</span>
+              <span>80</span>
+              <span>90</span>
+              <span>100</span>
+            </div>
+          </div>
+        </div>
+
         <svg id="view"></svg>
       </section>
 
-      <!-- Plot view -->
+     <!-- Plot view -->
       <section id="plot-panel">
+        <div id="crop-health">
+          <h3>Overall Crop Health</h3>
+          <span id="total-crop-health">100.0%</span>
+        </div>
+        <div id="agent-states">
+        <div id="aggressive-state">
+          <h3>Aggressive (Locust)</h3>
+          <span id="aggressive-percentage">0.0%</span>
+          <p id="aggressive-count">0 agents</p>
+        </div>
+
+        <div id="solo-state">
+          <h3>Solo (Grasshopper)</h3>
+          <span id="solo-percentage">100.0%</span>
+          <p id="solo-count">0 agents</p>
+        </div>
+      </div>
         <svg id="plot-grasshoppers" aria-label="Grasshopper Plot"></svg>
         <svg id="plot-crops" aria-label="Crop Plot"></svg>
       </section>
